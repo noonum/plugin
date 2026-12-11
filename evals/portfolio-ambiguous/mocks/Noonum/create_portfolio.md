@@ -1,0 +1,5 @@
+---
+type: fixed
+---
+
+{"id": "b7c4e2d1-3a5f-4e8b-9c6d-1f2a3b4c5d6e", "name": "Core Growth", "public": false, "is_owner": true, "total": 4, "matched": 3, "offset": 0, "holdings": [{"companyId": "b3f023b4-c330-576c-868b-e6e1541f5224", "name": "NVIDIA Corp", "symbol": "NVDA", "exchange": "XNAS", "weight": 0.08, "sector": "Electronic Technology", "industry": "Semiconductors", "marketCap": 4400000000000.0}, {"companyId": "f25977ee-e1a8-5859-b8dc-685579b8b2f2", "name": "Microsoft Corp", "symbol": "MSFT", "exchange": "XNAS", "weight": 0.07, "sector": "Technology Services", "industry": "Packaged Software", "marketCap": 3600000000000.0}, {"companyId": "dfa33dbd-b919-5a12-91cb-9719494fe0ca", "name": "Amazon.com Inc", "symbol": "AMZN", "exchange": "XNAS", "weight": 0.06, "sector": "Retail Trade", "industry": "Internet Retail", "marketCap": 2300000000000.0}, {"companyId": null, "name": null, "symbol": "ABC", "exchange": null, "weight": 0.05, "sector": null, "industry": null, "marketCap": null}], "unmatched": [{"weight": 0.05, "ticker": "ABC"}]}

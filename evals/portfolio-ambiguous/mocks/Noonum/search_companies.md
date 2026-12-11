@@ -1,0 +1,5 @@
+---
+type: fixed
+---
+
+{"results": [{"id": "8263ef5a-4afc-5b41-ac58-1c310776c774", "name": "Cencora Inc.", "market_cap": null, "sector": "Distribution Services", "industry": "Medical Distributors", "securities": [{"symbol": "ABC", "isin": "US03073E1055", "figi": null, "market": "at", "exchange": "Vienna Stock Exchange", "mic": "XWBO", "is_primary": false}, {"symbol": "COR", "isin": "US03073E1055", "figi": null, "market": "us", "exchange": "New York Stock Exchange", "mic": "XNYS", "is_primary": true}]}, {"id": "ddd6bcbf-daf5-5f70-808f-bca16b90c356", "name": "Absolutely Critical Resources Corp.", "market_cap": null, "sector": "Non-Energy Minerals", "industry": "Other Metals/Minerals", "securities": [{"symbol": "ABC", "isin": "CA00401X1024", "figi": null, "market": "ca", "exchange": "TSX Venture Exchange", "mic": "XTSX", "is_primary": true}]}, {"id": "5821bfee-a7aa-56e2-8c4f-6d28cb91b14e", "name": "Abc S.A.", "market_cap": null, "sector": "Retail Trade", "industry": "Department Stores", "securities": [{"symbol": "ABC", "isin": "CL0002950831", "figi": null, "market": "cl", "exchange": "Santiago Stock Exchange", "mic": "XSGO", "is_primary": true}]}]}

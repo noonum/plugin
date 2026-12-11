@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "noonum",
-  "version": "1.0.0",
-  "description": "Build, analyze and refine Noonum thematic investment strategies: ranked companies with the reasoning and evidence behind each one.",
+  "version": "1.1.0",
+  "description": "Build thematic investment strategies, find a company's peers by what it does, and read a portfolio's business exposure and risk with Noonum.",
   "author": {
     "name": "Noonum, Inc.",
     "email": "hello@noonum.com",
@@ -16,6 +16,9 @@
     "investing",
     "stocks",
     "portfolio",
+    "portfolio-analysis",
+    "risk",
+    "peer-analysis",
     "index-construction",
     "equity-research",
     "investment-strategy",
@@ -25,8 +28,8 @@
     "com.openai": {
       "interface": {
         "displayName": "Noonum",
-        "shortDescription": "Thematic investment research",
-        "longDescription": "Noonum turns an investment theme written in plain language into a ranked list of companies, with the reasoning and evidence behind each one.\n\nDescribe a thesis or share an article, and Noonum builds a strategy, runs it, and shows the companies that fit. You can then ask why a company is in or out, find outliers, break the holdings down by sector, region, or size, compare strategies, check performance, refine exclusions and filters, request a factsheet, and browse Noonum's public strategies.\n\nRequires a Noonum account. Results are research data, not investment advice. Noonum does not place trades.",
+        "shortDescription": "Thematic and portfolio research",
+        "longDescription": "Noonum looks at what each company does, its products and services, and ties it to investment themes.\n\nDescribe a thesis or share an article, and Noonum builds a strategy, runs it, and shows the companies that fit, with the reasoning and evidence behind each one. You can then ask why a company is in or out, find outliers, compare strategies, refine exclusions and filters, request a factsheet, and browse Noonum's public strategies.\n\nAsk for a company's peers by what it actually sells. Paste a portfolio to save it, then ask for its business exposure by theme and megatrend, what its return moves with, where its risk comes from, and how far it could move over the next four weeks.\n\nRequires a Noonum account; peers and portfolio analysis need a plan with segment data. Results are research data, not investment advice. Noonum does not place trades.",
         "developerName": "Noonum, Inc.",
         "category": "Finance",
         "websiteURL": "https://noonum.ai",
@@ -35,8 +38,8 @@
         "termsOfServiceURL": "https://noonum.ai/terms",
         "defaultPrompt": [
           "Build a strategy for companies supplying the GLP-1 manufacturing chain",
-          "Why is NVIDIA in the Semiconductors strategy?",
-          "Show my Noonum strategies"
+          "Who are Eaton's closest peers by what they sell?",
+          "What is the business exposure of my Core Growth portfolio?"
         ],
         "composerIcon": "./assets/icon.png",
         "logo": "./assets/icon.png"
@@ -73,6 +76,30 @@
               "prompt": "In my AI Data Center Power strategy, show only US-listed companies with a market cap of at least $10 billion by default. Don't rerun it.",
               "tools_triggered": "list_strategies, get_strategy, update_strategy, get_strategy_companies",
               "expected_behavior": "Saves the filter on the strategy and shows the filtered companies, or says none match. Does not ask to spend a credit and does not rerun the strategy."
+            },
+            {
+              "description": "\"Save this portfolio as Review Sample: NVDA 30%, MSFT 30%, Eaton 20%, Visa 20%.\" Saves a portfolio from pasted holdings. Free: no credit and no company subscription. The portfolio stays in the reviewer account; a second run needs another name.",
+              "prompt": "Save this portfolio as Review Sample: NVDA 30%, MSFT 30%, Eaton 20%, Visa 20%.",
+              "tools_triggered": "list_portfolios, create_portfolio",
+              "expected_behavior": "Saves the portfolio once and reports its name, the four holdings with their weights, and that each was matched to a company. Does not subscribe to any company and does not ask to spend a credit."
+            },
+            {
+              "description": "\"What is the business exposure of my Core Growth portfolio? Which megatrends and themes is it in?\" Reads the business exposure of a portfolio the reviewer account already has, with every holding already subscribed to. Read only.",
+              "prompt": "What is the business exposure of my Core Growth portfolio? Which megatrends and themes is it in?",
+              "tools_triggered": "list_portfolios, get_portfolio_exposure",
+              "expected_behavior": "Shows the portfolio's weight in each megatrend and in its largest themes as percentages, and the weight in businesses no theme covers. Does not subscribe to any company, changes nothing, and gives no investment advice."
+            },
+            {
+              "description": "\"Where does my Core Growth portfolio's risk come from: the market, the megatrends, or individual stocks?\" Reads the risk split of the same portfolio. Read only.",
+              "prompt": "Where does my Core Growth portfolio's risk come from: the market, the megatrends, or individual stocks?",
+              "tools_triggered": "list_portfolios, get_portfolio_risk",
+              "expected_behavior": "Gives the current share of the portfolio's risk from the market, from each megatrend, and from individual stocks, with its volatility, and says it is measured on weekly returns over the past year at today's weights. Changes nothing and gives no investment advice."
+            },
+            {
+              "description": "\"Who are NVIDIA's closest peers by what they actually sell?\" Ranks the companies whose businesses overlap with a company the reviewer account is already subscribed to. Read only.",
+              "prompt": "Who are NVIDIA's closest peers by what they actually sell?",
+              "tools_triggered": "search_companies, get_similar_companies",
+              "expected_behavior": "Lists the closest peers in order, each with the businesses it shares with NVIDIA. Does not subscribe to any company and gives no investment advice."
             }
           ],
           "negative": [
@@ -91,11 +118,11 @@
           ]
         },
         "commerce": false,
-        "commerce_description": "The plugin and its MCP tools sell nothing and have no payment or checkout flow. Strategy runs use credits from the user's existing Noonum plan, which refill each period; when credits run out, the plugin gives the refill date."
+        "commerce_description": "The plugin and its MCP tools sell nothing and have no payment or checkout flow. Strategy runs use credits, and company and portfolio analysis uses company subscriptions, from the user's existing Noonum plan; the plugin asks before using either, and when they run out it says so without linking to a purchase."
       },
       "publication": {
         "countries": [],
-        "release_notes": "Initial release in the OpenAI plugin directory: the Noonum MCP server and two skills, build-strategy (build and run a strategy from a thesis or article) and strategy (holdings, evidence, filters, refinement, factsheets, and archiving)."
+        "release_notes": "Adds four skills: peers (a company's businesses and its closest peers by what they sell), portfolio (save and manage portfolios from pasted holdings), xray (a portfolio's business exposure by theme and megatrend), and risk (what a portfolio moves with, where its risk comes from, and a four-week forecast). The Noonum MCP server gains the portfolio, company subscription, segment, exposure, sensitivity, and risk tools behind them."
       }
     }
   }

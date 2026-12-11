@@ -1,8 +1,8 @@
 {
   "name": "noonum",
   "displayName": "Noonum",
-  "version": "1.0.0",
-  "description": "Build, analyze and refine Noonum thematic investment strategies: ranked companies with the reasoning and evidence behind each one.",
+  "version": "1.1.0",
+  "description": "Build thematic investment strategies, find a company's peers by what it does, and read a portfolio's business exposure and risk with Noonum.",
   "author": {
     "name": "Noonum, Inc.",
     "email": "hello@noonum.com",
@@ -21,6 +21,9 @@
     "investing",
     "stocks",
     "portfolio",
+    "portfolio-analysis",
+    "risk",
+    "peer-analysis",
     "index-construction",
     "equity-research",
     "investment-strategy",
