@@ -5,8 +5,6 @@
       "title": "List strategies",
       "description": "List strategies, one page at a time. `total` is the number of\nstrategies across all pages. Each carries its id, name, objective, run\nstate and summary performance metrics; get_strategy returns the rest.",
       "inputSchema": {
-        "type": "object",
-        "additionalProperties": false,
         "properties": {
           "scope": {
             "default": "user",
@@ -30,22 +28,22 @@
             "minimum": 0,
             "type": "integer"
           }
-        }
+        },
+        "type": "object",
+        "additionalProperties": false
       },
       "annotations": {
-        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": true
       }
     },
     {
       "name": "get_strategy",
       "title": "Get strategy",
-      "description": "Get a strategy and the run state of its active version (`status`,\n`completed`), with summary performance metrics. `user_id` is null when\nthe caller is not the owner.",
+      "description": "Get a strategy and the run state of its active version (`status`,\n`completed`), with summary performance metrics. `is_owner` says whether\nthe caller owns it.",
       "inputSchema": {
-        "type": "object",
-        "additionalProperties": false,
         "properties": {
           "strategyId": {
             "description": "The strategy id.",
@@ -54,13 +52,15 @@
         },
         "required": [
           "strategyId"
-        ]
+        ],
+        "type": "object",
+        "additionalProperties": false
       },
       "annotations": {
-        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": true
       }
     },
     {
@@ -68,8 +68,6 @@
       "title": "List result companies",
       "description": "List the companies a strategy run produced, one page at a time,\nhighest `convictionScore` first. `total` is the number of companies\nacross all pages; the tail scores near zero, so the first page is\nusually enough.\n\n`linguisticBeta` measures the company's exposure to the theme,\n`marketBuzz` is its share of the buzz across the companies returned,\nand `convictionScore` (0 to 1) combines the two. Compare them within one\nstrategy only. The strategy's stored `filter_intent` applies unless a\nfilter parameter is passed, and a filter recomputes `marketBuzz` and\n`convictionScore` over the companies it keeps.",
       "inputSchema": {
-        "type": "object",
-        "additionalProperties": false,
         "properties": {
           "strategyId": {
             "description": "The strategy id.",
@@ -145,7 +143,7 @@
               }
             ],
             "default": null,
-            "description": "Inclusive lower bound on market cap in USD. Overrides the strategy's stored filter. A historical run has no market caps, so the bounds do not apply to it."
+            "description": "Inclusive lower bound on market cap in USD. Overrides the strategy's stored filter. A run with no market caps, such as a historical run dated before 2025, ignores the bounds."
           },
           "marketCapMax": {
             "anyOf": [
@@ -175,22 +173,22 @@
         },
         "required": [
           "strategyId"
-        ]
+        ],
+        "type": "object",
+        "additionalProperties": false
       },
       "annotations": {
-        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": true
       }
     },
     {
       "name": "get_strategy_factsheet",
       "title": "Get factsheet",
-      "description": "Get the factsheet PDF of a strategy run. `status` is `ready` with a\n`url` that expires after 5 minutes (call again for a fresh one),\n`generating`, or `not_requested` (call request_strategy_factsheet).",
+      "description": "Get the factsheet PDF of a strategy run. `status` is `ready` with a\n`url` that expires after 5 minutes (call again for a fresh one),\n`generating`, `not_requested` (call request_strategy_factsheet), or\n`unavailable` (the run is dated before 2025 and has no factsheet).",
       "inputSchema": {
-        "type": "object",
-        "additionalProperties": false,
         "properties": {
           "strategyId": {
             "description": "The strategy id.",
@@ -223,29 +221,31 @@
         },
         "required": [
           "strategyId"
-        ]
+        ],
+        "type": "object",
+        "additionalProperties": false
       },
       "annotations": {
-        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": true
       }
     },
     {
       "name": "get_usage",
       "title": "Get plan and credits",
-      "description": "Get the caller's plan and the credits used and left in the current\nperiod. Each strategy run spends one credit.",
+      "description": "Returns your plan and the credits left in its current period. Each strategy run, live or historical, uses one credit, and failed runs are refunded. Credits refill at `refills_at`.",
       "inputSchema": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {}
+        "properties": {},
+        "required": [],
+        "type": "object"
       },
       "annotations": {
-        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": true
       }
     },
     {
@@ -253,7 +253,6 @@
       "title": "Create strategy",
       "description": "Creates a strategy owned by the authenticated user. Nothing runs until the strategy is submitted.",
       "inputSchema": {
-        "type": "object",
         "properties": {
           "name": {
             "type": "string",
@@ -276,7 +275,7 @@
             "items": {
               "type": "string"
             },
-            "description": "Conditions the verifier would otherwise reject a company for (a readiness stage such as pre-revenue, or a role tier such as distributors) which this strategy accepts. A waiver lifts a rejection ground; it never adds a role."
+            "description": "Conditions a run would otherwise reject a company for (a readiness stage such as pre-revenue, or a role tier such as distributors) which this strategy accepts. A waiver lifts a rejection ground; it never adds a role."
           },
           "mode": {
             "enum": [
@@ -351,18 +350,19 @@
               }
             },
             "additionalProperties": false,
-            "description": "Display-filter intent for the strategy's results grid. Unlike `mode`, it never restricts the universe the engine scores \u2014 every company is still evaluated and frozen onto the run. It does shape reads of that run: the companies endpoints apply it unless the request carries its own intent, omitting the companies outside it and re-picking which listing represents each of the rest."
+            "description": "Default filters for reading the strategy's results. Unlike `mode`, it never restricts the universe a run scores \u2014 every company is still evaluated and recorded with the run. It does shape reads of that run: the companies endpoints apply it unless the request carries its own intent, omitting the companies outside it and re-picking which listing represents each of the rest."
           }
         },
         "required": [
           "name"
-        ]
+        ],
+        "type": "object"
       },
       "annotations": {
-        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": false
       }
     },
     {
@@ -370,15 +370,15 @@
       "title": "List archived strategies",
       "description": "Returns the caller's archived strategies that are still within the 30-day grace window before permanent deletion.",
       "inputSchema": {
-        "type": "object",
         "properties": {},
-        "required": []
+        "required": [],
+        "type": "object"
       },
       "annotations": {
-        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": true
       }
     },
     {
@@ -386,7 +386,6 @@
       "title": "Archive strategy",
       "description": "Archives a strategy. Archived strategies stay recoverable for a 30-day grace window before they are permanently deleted. Only the owner can archive a strategy.",
       "inputSchema": {
-        "type": "object",
         "properties": {
           "strategyId": {
             "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
@@ -397,13 +396,14 @@
         },
         "required": [
           "strategyId"
-        ]
+        ],
+        "type": "object"
       },
       "annotations": {
-        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": true,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": false
       }
     },
     {
@@ -411,7 +411,6 @@
       "title": "Update strategy",
       "description": "Updates the draft fields of a strategy. A field you send replaces its stored value, so `exclusions` and `waivers` must carry every phrase to keep. Changes take effect on the next submit. Only the owner can update a strategy.",
       "inputSchema": {
-        "type": "object",
         "properties": {
           "strategyId": {
             "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
@@ -452,6 +451,10 @@
             }
           },
           "filter_intent": {
+            "type": [
+              "object",
+              "null"
+            ],
             "allOf": [
               {
                 "type": [
@@ -510,7 +513,7 @@
                   }
                 },
                 "additionalProperties": false,
-                "description": "Display-filter intent for the strategy's results grid. Unlike `mode`, it never restricts the universe the engine scores \u2014 every company is still evaluated and frozen onto the run. It does shape reads of that run: the companies endpoints apply it unless the request carries its own intent, omitting the companies outside it and re-picking which listing represents each of the rest."
+                "description": "Default filters for reading the strategy's results. Unlike `mode`, it never restricts the universe a run scores \u2014 every company is still evaluated and recorded with the run. It does shape reads of that run: the companies endpoints apply it unless the request carries its own intent, omitting the companies outside it and re-picking which listing represents each of the rest."
               }
             ],
             "description": "Replaces the stored filter intent. Null (or an empty object) clears it; omitting the field leaves it unchanged."
@@ -518,13 +521,14 @@
         },
         "required": [
           "strategyId"
-        ]
+        ],
+        "type": "object"
       },
       "annotations": {
-        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": true,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": false
       }
     },
     {
@@ -532,7 +536,6 @@
       "title": "Revive strategy",
       "description": "Restores an archived strategy while it is still within its 30-day grace window. Only the owner can revive a strategy.",
       "inputSchema": {
-        "type": "object",
         "properties": {
           "strategyId": {
             "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
@@ -543,13 +546,14 @@
         },
         "required": [
           "strategyId"
-        ]
+        ],
+        "type": "object"
       },
       "annotations": {
-        "readOnlyHint": false,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": false
       }
     },
     {
@@ -557,7 +561,6 @@
       "title": "Submit strategy run",
       "description": "Queues a run for a version of the strategy. The run is live when `as_of_date` is omitted or set to today in UTC, and historical when set to a past date. Live and historical runs draw from the same credit allowance of your plan's current period and are rejected once it is exhausted; a run that fails is not charged. Only the owner can submit a strategy.",
       "inputSchema": {
-        "type": "object",
         "properties": {
           "strategyId": {
             "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
@@ -568,7 +571,7 @@
           "as_of_date": {
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
             "type": "string",
-            "description": "The as-of date for the run in `YYYY-MM-DD` format. When omitted or set to today in UTC, the run is live. A past date makes the run historical. Future dates are rejected with a 400.",
+            "description": "The as-of date for the run in `YYYY-MM-DD` format. When omitted or set to today in UTC, the run is live. A past date makes the run historical. Future dates and dates before 2019-01-01 are rejected with a 400.",
             "format": "date"
           },
           "version_id": {
@@ -584,26 +587,27 @@
           },
           "create_factsheet": {
             "type": "boolean",
-            "description": "Whether to also request a factsheet for the resulting run. Ignored for historical runs (an `as_of_date` before today), which have no factsheet.",
+            "description": "Whether to also request a factsheet for the resulting run. With an `as_of_date` before 2025-01-01, which has no market cap to build a factsheet from, the submit is rejected with a 400. When a completed run already exists and `force` is not set, the factsheet is requested for that run.",
             "default": false
           },
           "priority": {
             "maximum": 10.0,
             "minimum": 1.0,
             "type": "integer",
-            "description": "Queue priority for scheduling historical runs, from 1 to 10. Higher runs sooner; below 5 is batched and can take hours.",
+            "description": "Queue priority for scheduling historical runs, from 1 to 10. Higher runs sooner; below 5 can take hours.",
             "default": 5
           }
         },
         "required": [
           "strategyId"
-        ]
+        ],
+        "type": "object"
       },
       "annotations": {
-        "readOnlyHint": false,
         "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": false
       }
     },
     {
@@ -611,7 +615,6 @@
       "title": "Get company reasoning and evidence",
       "description": "Returns the reasoning and supporting evidence behind a company's inclusion or exclusion in the run.",
       "inputSchema": {
-        "type": "object",
         "properties": {
           "asOfDate": {
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
@@ -640,13 +643,14 @@
         "required": [
           "strategyId",
           "companyId"
-        ]
+        ],
+        "type": "object"
       },
       "annotations": {
-        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": true
       }
     },
     {
@@ -654,7 +658,6 @@
       "title": "List dates with completed runs",
       "description": "Returns the as-of dates that have a completed run for the selected version.",
       "inputSchema": {
-        "type": "object",
         "properties": {
           "versionId": {
             "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
@@ -671,21 +674,21 @@
         },
         "required": [
           "strategyId"
-        ]
+        ],
+        "type": "object"
       },
       "annotations": {
-        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": true
       }
     },
     {
       "name": "request_strategy_factsheet",
       "title": "Request factsheet",
-      "description": "Requests generation of the factsheet for the selected run. Requesting again while it is generating starts nothing new. The owner can set `force` to regenerate an existing factsheet, or to retry one that stays `generating`. Factsheets are available for live runs only; requesting one for a historical run returns 400.",
+      "description": "Requests generation of the factsheet for the selected completed run. Only the owner can request one. Requesting again while it is generating starts nothing new; set `force` to regenerate an existing factsheet. Factsheets are available for runs dated 2025-01-01 or later, live or historical; an earlier run has no market cap to build one from.",
       "inputSchema": {
-        "type": "object",
         "properties": {
           "strategyId": {
             "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
@@ -707,19 +710,20 @@
           },
           "force": {
             "type": "boolean",
-            "description": "Generate again even when a factsheet exists or is already being generated for the run. Honored only for the strategy's owner.",
+            "description": "Generate again even when a factsheet exists or is already being generated for the run.",
             "default": false
           }
         },
         "required": [
           "strategyId"
-        ]
+        ],
+        "type": "object"
       },
       "annotations": {
-        "readOnlyHint": false,
-        "destructiveHint": false,
+        "destructiveHint": true,
         "idempotentHint": false,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": false
       }
     },
     {
@@ -727,7 +731,6 @@
       "title": "List strategy versions",
       "description": "Returns the strategy's versions, newest first. The owner sees every version. A non-owner viewing a public strategy sees only the active version. Each entry includes the version's metadata and its latest run state.",
       "inputSchema": {
-        "type": "object",
         "properties": {
           "strategyId": {
             "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
@@ -738,13 +741,14 @@
         },
         "required": [
           "strategyId"
-        ]
+        ],
+        "type": "object"
       },
       "annotations": {
-        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": true
       }
     },
     {
@@ -752,7 +756,6 @@
       "title": "Get strategy version and run state",
       "description": "Returns the version's metadata and run state. Without `asOfDate`, the response reports the version's overall state, meaning the status of its most recent run along with `latest_run_date` and `runs_count`. With `asOfDate`, the response reports the state of the run on that date, and the overall fields are null.",
       "inputSchema": {
-        "type": "object",
         "properties": {
           "asOfDate": {
             "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
@@ -776,13 +779,14 @@
         "required": [
           "strategyId",
           "versionId"
-        ]
+        ],
+        "type": "object"
       },
       "annotations": {
-        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": true
       }
     },
     {
@@ -790,7 +794,6 @@
       "title": "Search companies",
       "description": "Searches companies by name, symbol, ISIN, or FIGI to find the company ID that looks a company up in a strategy's results. Each result carries the ID, sector, industry, and the most relevant listings for the query (not the full cross-listing set); there are no prices, valuation ratios, or financials. Exact matches rank above partial matches. Defaults to 10 results.\n",
       "inputSchema": {
-        "type": "object",
         "properties": {
           "query": {
             "type": "string",
@@ -807,13 +810,1072 @@
         },
         "required": [
           "query"
-        ]
+        ],
+        "type": "object"
       },
       "annotations": {
-        "readOnlyHint": true,
         "destructiveHint": false,
         "idempotentHint": true,
-        "openWorldHint": false
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "list_portfolios",
+      "title": "List portfolios",
+      "description": "List saved portfolios, one page at a time, the most recently updated\nfirst. `total` is the number of portfolios across all pages.\nget_portfolio returns a portfolio's holdings.",
+      "inputSchema": {
+        "properties": {
+          "scope": {
+            "default": "user",
+            "description": "`user` returns the caller's own portfolios, `public` the public ones, `all` both.",
+            "enum": [
+              "user",
+              "public",
+              "all"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "default": 20,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "description": "Number of items to skip.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_portfolio",
+      "title": "Get portfolio",
+      "description": "Get a saved portfolio and its holdings, one page at a time, the\nlargest weight first. `total` is the number of holdings across all\npages and `matched` how many of them are matched to a company; a\nholding with no `companyId` is in no analysis.",
+      "inputSchema": {
+        "properties": {
+          "portfolioId": {
+            "description": "The portfolio id.",
+            "type": "string"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "description": "Number of items to skip.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "portfolioId"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "create_portfolio",
+      "title": "Create portfolio",
+      "description": "Save a portfolio. Each holding is matched to a company by its ISIN,\nCUSIP, ticker or name; a row that cannot be matched confidently is saved\nwithout a company and listed in `unmatched`. Returns the portfolio with\nits 50 largest holdings. Answers 409 for a name the caller already\nuses.",
+      "inputSchema": {
+        "properties": {
+          "name": {
+            "description": "The portfolio's name.",
+            "type": "string"
+          },
+          "holdings": {
+            "items": {
+              "properties": {
+                "weight": {
+                  "description": "Share of the portfolio, 0 to 1 (8% is 0.08).",
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                "companyId": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "The company id, when already known. The row is then not matched; give its `name` as well."
+                },
+                "name": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "ticker": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "isin": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "cusip": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "exchange": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Exchange name, abbreviation or MIC, to narrow a ticker."
+                },
+                "country": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Country name or ISO code, to narrow a ticker."
+                }
+              },
+              "required": [
+                "weight"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "holdings"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "update_portfolio",
+      "title": "Update portfolio",
+      "description": "Replace a saved portfolio's holdings with these, matched as\ncreate_portfolio matches them. Send every holding, not only the changed\nones. Only the owner can update a portfolio.",
+      "inputSchema": {
+        "properties": {
+          "portfolioId": {
+            "description": "The portfolio id.",
+            "type": "string"
+          },
+          "name": {
+            "description": "The portfolio's name; a new one renames it.",
+            "type": "string"
+          },
+          "holdings": {
+            "items": {
+              "properties": {
+                "weight": {
+                  "description": "Share of the portfolio, 0 to 1 (8% is 0.08).",
+                  "maximum": 1,
+                  "minimum": 0,
+                  "type": "number"
+                },
+                "companyId": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "The company id, when already known. The row is then not matched; give its `name` as well."
+                },
+                "name": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "ticker": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "isin": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "cusip": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null
+                },
+                "exchange": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Exchange name, abbreviation or MIC, to narrow a ticker."
+                },
+                "country": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "default": null,
+                  "description": "Country name or ISO code, to narrow a ticker."
+                }
+              },
+              "required": [
+                "weight"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "portfolioId",
+          "name",
+          "holdings"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "list_company_subscriptions",
+      "title": "List company subscriptions",
+      "description": "List the companies the caller is subscribed to, one page at a time,\nthe oldest subscription first. `total` is how many are running and\n`planLimit` how many the plan allows at once: 0 when the plan has no\nsegment data, null when it has no limit. With `taxonomyAccess` the\ncaller reads every company without subscribing.",
+      "inputSchema": {
+        "properties": {
+          "limit": {
+            "default": 50,
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "description": "Number of items to skip.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "subscribe_companies",
+      "title": "Subscribe to companies",
+      "description": "Subscribe the caller to companies for 365 days, which the segment,\npeer, exposure, sensitivity and risk tools need. A subscription cannot\nbe cancelled or moved and counts toward the plan's limit, so ask the\nuser first. Pass `companyIds` or `portfolioId`. A company already\nsubscribed to is left as it is, and one with no segment data needs no\nsubscription and takes none. All or nothing: a 429 gives the\nsubscriptions the plan has room for (`available`) and the new ones the\nrequest needed (`requested`). Returns the caller's subscriptions to the\ncompanies of the request, the first 50 of them listed.",
+      "inputSchema": {
+        "properties": {
+          "companyIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "The companies to subscribe to."
+          },
+          "portfolioId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Subscribe to every holding of this saved portfolio."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": false,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      }
+    },
+    {
+      "name": "get_portfolio_exposure",
+      "title": "Get portfolio exposure",
+      "description": "X-ray a portfolio: how much of it is in each of Noonum's themes and\nmegatrends, through the business of its holdings. Each holding is split\nacross the themes it is in and the segment groups of its business. A\n`weight` is a share of the whole portfolio.\n\n`themes` come one page at a time, the largest weight first, and `total`\ncounts them across all pages. `megatrends` sum their themes. `unthemed`\nis the weight in segment groups no theme covers, with its `limit`\nlargest. Themes and `unthemed` sum to at most 1: the rest is holdings in\nno theme and with no segment data. Every holding with segment data must\nbe subscribed to.",
+      "inputSchema": {
+        "properties": {
+          "portfolioId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A saved portfolio's id; its holdings matched to no company are left out. Pass this or `companiesWeight`, not both."
+          },
+          "companiesWeight": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A portfolio that is not saved, as a map of company id to weight: a what-if, or a few companies. Weights are relative. Pass this or `portfolioId`, not both."
+          },
+          "weighting": {
+            "default": "materiality",
+            "description": "How each company's segment groups are weighted: by materiality, or by their revenue % where Noonum has the company's revenue by segment (else by materiality).",
+            "enum": [
+              "materiality",
+              "revenue"
+            ],
+            "type": "string"
+          },
+          "strategyIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Return only these themes, each with the segment groups its weight comes through."
+          },
+          "limit": {
+            "default": 20,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "offset": {
+            "default": 0,
+            "description": "Number of items to skip.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_portfolio_exposure_holdings",
+      "title": "List holdings behind an exposure",
+      "description": "List the holdings that put a portfolio in a megatrend, a theme or a\nsegment group. Each result has the portfolio's `weight` in it and its\n`limit` largest holdings out of `total`: a holding's `weight` in the\nportfolio, the `share` of the holding that goes there, and the\n`contribution` the two multiply to. An id Noonum does not know, or that\nno holding is in, is left out.",
+      "inputSchema": {
+        "properties": {
+          "portfolioId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A saved portfolio's id; its holdings matched to no company are left out. Pass this or `companiesWeight`, not both."
+          },
+          "companiesWeight": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A portfolio that is not saved, as a map of company id to weight: a what-if, or a few companies. Weights are relative. Pass this or `portfolioId`, not both."
+          },
+          "megatrendIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Megatrend ids, as the exposure tools list them."
+          },
+          "strategyIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Theme ids, as the exposure tools list them."
+          },
+          "segmentGroupIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Segment group ids, as the exposure tools list them."
+          },
+          "weighting": {
+            "default": "materiality",
+            "description": "How each company's segment groups are weighted: by materiality, or by their revenue % where Noonum has the company's revenue by segment (else by materiality).",
+            "enum": [
+              "materiality",
+              "revenue"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "default": 15,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_company_exposure",
+      "title": "Get company exposure",
+      "description": "Get each company's own exposure: the `themes` it is in, with the\n`share` of the company that goes to each, and the `segmentGroups` of its\nbusiness, each with its share and the themes that share goes to. A\ntheme covers a segment group directly or as an enabler (`role`). Both\nlists come largest share first and keep their first `limit`, with\n`totalThemes` and `totalSegmentGroups` counting all of them. A company\nwith neither is left out. Every company with segment data must be\nsubscribed to.",
+      "inputSchema": {
+        "properties": {
+          "companyIds": {
+            "description": "Company ids.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array"
+          },
+          "weighting": {
+            "default": "materiality",
+            "description": "How each company's segment groups are weighted: by materiality, or by their revenue % where Noonum has the company's revenue by segment (else by materiality).",
+            "enum": [
+              "materiality",
+              "revenue"
+            ],
+            "type": "string"
+          },
+          "limit": {
+            "default": 10,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "companyIds"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_portfolio_sensitivity",
+      "title": "Get portfolio sensitivity",
+      "description": "Measure how a portfolio's weekly return has moved with the market,\nthe Equally Weighted US 500, and with each megatrend, theme, sector,\nindustry group and segment group it holds, over the latest 52 weeks at\ntoday's weights. `beta` is the return per unit of the basket's return\nwith the market held fixed, and `r2` the share of the weekly moves the\nbasket explains beyond the market. Each list comes highest `r2` first;\n`themes` and `segmentGroups` keep their first `limit`, with\n`totalThemes` and `totalSegmentGroups` counting all of them. `coverage`\nis the share of the portfolio's weight with weekly returns. Every\nholding with segment data must be subscribed to.",
+      "inputSchema": {
+        "properties": {
+          "portfolioId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A saved portfolio's id; its holdings matched to no company are left out. Pass this or `companiesWeight`, not both."
+          },
+          "companiesWeight": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A portfolio that is not saved, as a map of company id to weight: a what-if, or a few companies. Weights are relative. Pass this or `portfolioId`, not both."
+          },
+          "strategyIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 50,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Return these themes instead of the `limit` the portfolio is most sensitive to."
+          },
+          "limit": {
+            "default": 20,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_portfolio_sensitivity_history",
+      "title": "Get portfolio sensitivity over time",
+      "description": "Follow a portfolio's `beta` and `r2` to the market and to each\nmegatrend, sector or theme week by week, at today's weights. `weeks`\nare the Fridays each 52-week window ends on, oldest first, and every\nseries has one value per week, null where under 40 weekly returns could\nbe measured.",
+      "inputSchema": {
+        "properties": {
+          "portfolioId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A saved portfolio's id; its holdings matched to no company are left out. Pass this or `companiesWeight`, not both."
+          },
+          "companiesWeight": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A portfolio that is not saved, as a map of company id to weight: a what-if, or a few companies. Weights are relative. Pass this or `portfolioId`, not both."
+          },
+          "by": {
+            "default": "megatrends",
+            "description": "The kind of basket. `themes` needs `strategyIds`.",
+            "enum": [
+              "megatrends",
+              "sectors",
+              "themes"
+            ],
+            "type": "string"
+          },
+          "strategyIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Theme ids, as the exposure tools list them."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_portfolio_sensitivity_holdings",
+      "title": "List holdings behind a sensitivity",
+      "description": "List the holdings behind a portfolio's beta to megatrends and themes,\n1 to 10 of them in all. Each result keeps its `limit` holdings with the\nlargest `contribution` out of `total`: a holding's `weight` among the\nholdings with weekly returns, its own `beta` and `r2` to the basket,\nand the `contribution` weight times beta. A holding counts whether or\nnot it is in the theme. A holding of a saved portfolio carries its\n`name` and `symbol`.",
+      "inputSchema": {
+        "properties": {
+          "portfolioId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A saved portfolio's id; its holdings matched to no company are left out. Pass this or `companiesWeight`, not both."
+          },
+          "companiesWeight": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A portfolio that is not saved, as a map of company id to weight: a what-if, or a few companies. Weights are relative. Pass this or `portfolioId`, not both."
+          },
+          "megatrendIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Megatrend ids, as the exposure tools list them."
+          },
+          "strategyIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Theme ids, as the exposure tools list them."
+          },
+          "limit": {
+            "default": 15,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_company_sensitivity",
+      "title": "Get company sensitivity",
+      "description": "Measure each company's own `beta` and `r2` to the market, the Equally\nWeighted US 500, and to the themes it is in, their megatrends, its\nsegment groups and their sectors and industry groups. Each list comes\nhighest `r2` first; `themes` and `segmentGroups` keep their first\n`limit`, with `totalThemes` and `totalSegmentGroups` counting all of\nthem. A company with nothing to measure is left out. Every company with\nsegment data must be subscribed to.",
+      "inputSchema": {
+        "properties": {
+          "companyIds": {
+            "description": "Company ids.",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 10,
+            "minItems": 1,
+            "type": "array"
+          },
+          "limit": {
+            "default": 10,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "companyIds"
+        ],
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_portfolio_risk",
+      "title": "Get portfolio risk",
+      "description": "Split a portfolio's risk, week by week, between the `market` (the\nEqually Weighted US 500), each megatrend, sector or theme (`baskets`)\nand what is `specific` to its stocks; the shares of a week sum to 1.\n`volatility` is annualised. `weeks` are the Fridays each 52-week window\nends on, oldest first, so the last value of a series is today's. A\nsplit by theme takes the `strategyIds` of 1 to 10 themes.",
+      "inputSchema": {
+        "properties": {
+          "portfolioId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A saved portfolio's id; its holdings matched to no company are left out. Pass this or `companiesWeight`, not both."
+          },
+          "companiesWeight": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A portfolio that is not saved, as a map of company id to weight: a what-if, or a few companies. Weights are relative. Pass this or `portfolioId`, not both."
+          },
+          "by": {
+            "default": "megatrends",
+            "description": "The kind of basket. `themes` needs `strategyIds`.",
+            "enum": [
+              "megatrends",
+              "sectors",
+              "themes"
+            ],
+            "type": "string"
+          },
+          "strategyIds": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "Theme ids, as the exposure tools list them."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_portfolio_risk_forecast",
+      "title": "Get portfolio risk forecast",
+      "description": "Forecast how far a portfolio could move over the next `ahead` weeks.\n`rows` hold one forecast per week, oldest first: `sigma` is one\nstandard deviation of the portfolio's return over the weeks that\nfollow, and `actual` the return that followed, null for the last row,\nwhich is the forecast for the weeks to come.",
+      "inputSchema": {
+        "properties": {
+          "portfolioId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A saved portfolio's id; its holdings matched to no company are left out. Pass this or `companiesWeight`, not both."
+          },
+          "companiesWeight": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "description": "A portfolio that is not saved, as a map of company id to weight: a what-if, or a few companies. Weights are relative. Pass this or `portfolioId`, not both."
+          }
+        },
+        "type": "object",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_company_segments",
+      "title": "Get company segments and peers",
+      "description": "Returns a company's business segments, each with its segment group and its peers: the other companies with the same segment, counted, with the first `limit` named (10 by default, up to 9999; most material first, then by market cap). Items found for the company that are not a market for products or services come separately. Take the company ID from search_companies; a company with no segment data returns empty lists. You must be subscribed to the company, unless it has no segment data.",
+      "inputSchema": {
+        "properties": {
+          "limit": {
+            "maximum": 9999.0,
+            "minimum": 1.0,
+            "type": "integer",
+            "default": 10,
+            "description": "Number of peers to name per segment."
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Company (issuer) ID in the Noonum database."
+          }
+        },
+        "required": [
+          "companyId"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "get_similar_companies",
+      "title": "List similar companies",
+      "description": "Ranks companies by the segments they share with this one, weighing how material each shared segment is to both companies and the size of the company, so a small company sharing one segment does not outrank a large peer. Companies tied with the last one kept are included. Each company names the segments it shares, at its own rating. You must be subscribed to the company, unless it has no segment data, and not to the companies returned.",
+      "inputSchema": {
+        "properties": {
+          "limit": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "type": "integer",
+            "default": 20,
+            "description": "Number of companies to keep before ties."
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Company (issuer) ID in the Noonum database."
+          }
+        },
+        "required": [
+          "companyId"
+        ],
+        "type": "object"
+      },
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
       }
     }
   ]
